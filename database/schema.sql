@@ -1,0 +1,25 @@
+CREATE DATABASE IF NOT EXISTS kashmir_dry_fruits CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE kashmir_dry_fruits;
+
+CREATE TABLE IF NOT EXISTS roles (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50) NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS users (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, email VARCHAR(180) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL, active BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS categories (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE, description VARCHAR(1000));
+CREATE TABLE IF NOT EXISTS products (id BIGINT AUTO_INCREMENT PRIMARY KEY, category_id BIGINT, name VARCHAR(180) NOT NULL, description VARCHAR(2000), price DECIMAL(12,2) NOT NULL, stock INT NOT NULL DEFAULT 0, pack_sizes VARCHAR(500), image_url VARCHAR(1000), active BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_product_category(category_id), INDEX idx_product_active(active), CONSTRAINT fk_product_category FOREIGN KEY(category_id) REFERENCES categories(id));
+CREATE TABLE IF NOT EXISTS product_images (id BIGINT AUTO_INCREMENT PRIMARY KEY, product_id BIGINT NOT NULL, image_url VARCHAR(1000) NOT NULL, display_order INT DEFAULT 0, INDEX idx_image_product(product_id), CONSTRAINT fk_image_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS inventory (id BIGINT AUTO_INCREMENT PRIMARY KEY, product_id BIGINT NOT NULL UNIQUE, quantity INT NOT NULL DEFAULT 0, low_stock_threshold INT DEFAULT 10, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, CONSTRAINT fk_inventory_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS customers (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, phone VARCHAR(20) NOT NULL, email VARCHAR(180), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_customer_phone(phone));
+CREATE TABLE IF NOT EXISTS addresses (id BIGINT AUTO_INCREMENT PRIMARY KEY, customer_id BIGINT, line1 VARCHAR(500) NOT NULL, city VARCHAR(100), state VARCHAR(100), pin_code VARCHAR(12), country VARCHAR(100) DEFAULT 'India', INDEX idx_address_customer(customer_id), CONSTRAINT fk_address_customer FOREIGN KEY(customer_id) REFERENCES customers(id));
+CREATE TABLE IF NOT EXISTS orders (id BIGINT AUTO_INCREMENT PRIMARY KEY, order_number VARCHAR(50) NOT NULL UNIQUE, customer_id BIGINT NOT NULL, address_id BIGINT, total DECIMAL(12,2) NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'NEW', payment_status VARCHAR(30) NOT NULL DEFAULT 'NOT_APPLICABLE', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_order_status(status), CONSTRAINT fk_order_customer FOREIGN KEY(customer_id) REFERENCES customers(id), CONSTRAINT fk_order_address FOREIGN KEY(address_id) REFERENCES addresses(id));
+CREATE TABLE IF NOT EXISTS order_items (id BIGINT AUTO_INCREMENT PRIMARY KEY, order_id BIGINT NOT NULL, product_id BIGINT NOT NULL, weight VARCHAR(50), quantity INT NOT NULL, unit_price DECIMAL(12,2) NOT NULL, CONSTRAINT fk_item_order FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE, CONSTRAINT fk_item_product FOREIGN KEY(product_id) REFERENCES products(id));
+CREATE TABLE IF NOT EXISTS order_status_history (id BIGINT AUTO_INCREMENT PRIMARY KEY, order_id BIGINT NOT NULL, status VARCHAR(30) NOT NULL, changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, CONSTRAINT fk_history_order FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE);
+
+INSERT IGNORE INTO roles(name) VALUES ('ROLE_CUSTOMER'),('ROLE_ADMIN');
+INSERT IGNORE INTO categories(id,name,description) VALUES
+(1,'Walnuts','Authentic Kashmiri walnuts'),(2,'Almonds','Mamra and Kashmiri almonds'),(3,'Fruits','Dried fruits'),(4,'Saffron','Kashmiri saffron'),(5,'Honey','Pure Kashmiri honey'),(6,'Gift Boxes','Premium hampers');
+INSERT IGNORE INTO products(id,category_id,name,description,price,stock,pack_sizes,image_url,active) VALUES
+(1,1,'Kashmir Walnut Kernels','Premium paper-thin walnut kernels.',699,42,'250g,500g,1kg','https://images.unsplash.com/photo-1563412885-139e4045b55b?auto=format&fit=crop&w=900&q=85',TRUE),
+(2,2,'Mamra Almonds','Naturally oil-dense Mamra almonds.',1199,28,'250g,500g,1kg','https://images.unsplash.com/photo-1508061253366-f7da158b6d46?auto=format&fit=crop&w=900&q=85',TRUE),
+(3,3,'Dried Apricots','Sun-dried amber apricots.',549,35,'250g,500g,1kg','https://images.unsplash.com/photo-1596363505729-4190a9506133?auto=format&fit=crop&w=900&q=85',TRUE),
+(4,4,'Premium Kashmiri Saffron','Fragrant deep-red Mongra saffron.',349,18,'1g,5g,10g','https://images.unsplash.com/photo-1596178963774-91dc0c5c0d15?auto=format&fit=crop&w=900&q=85',TRUE),
+(5,5,'Pure Kashmiri Honey','Raw, unprocessed mountain honey.',649,24,'250g,500g,1kg','https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=900&q=85',TRUE),
+(6,6,'Dry Fruit Gift Hamper','An elegant selection of Kashmiri delicacies.',1899,12,'Standard,Premium,Royal','https://images.unsplash.com/photo-1607344645866-009c320b63e0?auto=format&fit=crop&w=900&q=85',TRUE);
